@@ -33,8 +33,18 @@ def _secret(name: str, default=None):
 
 
 APP_PASSWORD = _secret("app_password")
+# Streamlit Community Cloud checks the repo out under /mount/src.
+ON_STREAMLIT_CLOUD = os.path.abspath(__file__).startswith("/mount/src/")
 # On a hosted deployment the "folder path" box would read the server's disk, so hide it.
-HOSTED = bool(_secret("hosted", bool(APP_PASSWORD)))
+HOSTED = ON_STREAMLIT_CLOUD or bool(_secret("hosted", bool(APP_PASSWORD)))
+
+if HOSTED and not APP_PASSWORD:
+    # Fail closed: a hosted copy without a password must not be usable.
+    st.error("This app is locked because no password has been set.")
+    st.markdown("Owner: open **Manage app > Settings > Secrets**, add the line below with your own "
+                "password, then click **Save**.")
+    st.code('app_password = "choose-a-long-password"', language="toml")
+    st.stop()
 
 
 def require_password() -> None:
