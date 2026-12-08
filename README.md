@@ -83,6 +83,33 @@ python samples/make_sample_certs.py samples/demo-bank/certs
 qready scan --client "Demo Bank (sample data)" --code samples/demo-bank --out out/demo
 ```
 
+## Deploy to Streamlit Community Cloud (password protected)
+
+1. Go to https://share.streamlit.io, sign in with the GitHub account that owns
+   this repo, and click **Create app** > **Deploy a public app from GitHub**.
+2. Repository `saravcds/CDSQToolkit`, branch `main`, main file `app.py`.
+   Pick a custom subdomain, e.g. `cds-qready`.
+3. Open **Advanced settings** > **Secrets** and paste:
+   ```toml
+   app_password = "a-long-password-you-choose"
+   ```
+   Then click **Deploy**. `requirements.txt` and `packages.txt` (Chromium, for
+   PDF export) are picked up automatically. The first build takes a few minutes.
+4. Optional, to stop the app sleeping after 12 hours without visitors: in GitHub
+   go to **Settings > Secrets and variables > Actions > Variables** and add
+   `APP_URL` = your app's address. The `Keep app awake` workflow then opens it
+   every 6 hours.
+
+When `app_password` is set, the app shows a sign-in screen and hides the
+"folder path on this machine" option, since on a server that would read the
+server's own disk. To change the password, edit the secret in the app's
+settings; the app restarts with the new one.
+
+**Client data:** files uploaded to a hosted app are processed on Streamlit's
+servers (deleted when the scan finishes). Use the hosted app for demos and for
+scanning public endpoints. For real client source code, run qready on a CDS or
+client machine.
+
 ## PDF export
 
 PDF export drives a headless browser through Playwright. It uses Playwright's

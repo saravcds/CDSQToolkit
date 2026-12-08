@@ -12,3 +12,6 @@ qready-report/
 *-report/
 # Generated sample certificates and keys (recreate with samples/make_sample_certs.py)
 samples/demo-bank/certs/
+
+# Streamlit secrets (passwords) - never commit
+.streamlit/secrets.toml

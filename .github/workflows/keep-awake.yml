@@ -1,0 +1,45 @@
+# Keeps the Streamlit Community Cloud app from sleeping (it sleeps after 12 hours
+# without visitors). Opens the app in a real browser every 6 hours and, if it is
+# asleep, clicks the wake-up button.
+#
+# Setup: GitHub repo > Settings > Secrets and variables > Actions > Variables >
+#        New repository variable  APP_URL = https://<your-app>.streamlit.app
+# Until APP_URL is set, this workflow does nothing.
+name: Keep app awake
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.APP_URL != '' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - name: Visit app
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          python - <<'EOF'
+          import os
+          from playwright.sync_api import sync_playwright
+          url = os.environ["APP_URL"]
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              pg = b.new_page()
+              pg.goto(url, wait_until="domcontentloaded", timeout=90000)
+              pg.wait_for_timeout(8000)
+              wake = pg.get_by_role("button", name="Yes, get this app back up!")
+              if wake.count():
+                  print("App was asleep - waking it")
+                  wake.first.click()
+                  pg.wait_for_timeout(60000)
+              else:
+                  print("App is awake")
+              b.close()
+          EOF

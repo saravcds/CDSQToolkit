@@ -4,9 +4,11 @@ Run:  streamlit run app.py
 """
 from __future__ import annotations
 
+import hmac
 import os
 import shutil
 import tempfile
+import time
 import zipfile
 
 import streamlit as st
@@ -20,6 +22,47 @@ MAX_ZIP_MB = 200
 MAX_UNZIPPED_MB = 1000
 
 st.set_page_config(page_title="CDS Quantum Readiness", layout="wide")
+
+
+def _secret(name: str, default=None):
+    """Read a Streamlit secret without failing when no secrets file exists (local runs)."""
+    try:
+        return st.secrets.get(name, default)
+    except Exception:  # noqa: BLE001 - no secrets.toml
+        return default
+
+
+APP_PASSWORD = _secret("app_password")
+# On a hosted deployment the "folder path" box would read the server's disk, so hide it.
+HOSTED = bool(_secret("hosted", bool(APP_PASSWORD)))
+
+
+def require_password() -> None:
+    """Simple shared-password gate, active only when `app_password` is set in secrets."""
+    if not APP_PASSWORD or st.session_state.get("authed"):
+        return
+    fails = st.session_state.get("fails", 0)
+    _, mid, _ = st.columns([1, 1.2, 1])
+    with mid:
+        if os.path.exists(LOGO):
+            st.image(LOGO, width=220)
+        st.markdown("#### Quantum Readiness Assessment")
+        with st.form("login"):
+            pw = st.text_input("Password", type="password")
+            ok = st.form_submit_button("Sign in", type="primary")
+        if ok:
+            if fails >= 3:
+                time.sleep(min(2 ** (fails - 2), 30))  # slow down repeated guessing
+            if hmac.compare_digest(pw.encode(), str(APP_PASSWORD).encode()):
+                st.session_state["authed"] = True
+                st.session_state["fails"] = 0
+                st.rerun()
+            st.session_state["fails"] = fails + 1
+            st.error("Incorrect password.")
+    st.stop()
+
+
+require_password()
 
 
 def safe_extract(zip_bytes: bytes, dest: str) -> int:
@@ -62,6 +105,9 @@ with st.sidebar:
     include_deps = st.checkbox("Also scan dependency folders (node_modules, vendor, venv)", False)
     make_pdf = st.checkbox("Create a PDF of the report", True)
     st.caption(f"qready {__version__}")
+    if APP_PASSWORD and st.button("Sign out"):
+        st.session_state.clear()
+        st.rerun()
 
 st.markdown("## Quantum Readiness Assessment")
 st.caption("Finds where cryptography is used, scores the quantum risk and builds a migration roadmap.")
@@ -71,8 +117,11 @@ with c1:
     st.markdown("**1. Code, configuration and certificates**")
     upload = st.file_uploader("Upload a .zip of repositories, config folders or certificate stores",
                               type=["zip"])
-    local_path = st.text_input("...or a folder path on this machine", "",
-                               help="Only works when the app runs on the same machine as the files.")
+    local_path = "" if HOSTED else st.text_input(
+        "...or a folder path on this machine", "",
+        help="Only works when the app runs on the same machine as the files.")
+    if HOSTED:
+        st.caption("Uploaded files are deleted as soon as the scan finishes.")
 with c2:
     st.markdown("**2. Network endpoints**")
     hosts = st.text_area("One host per line (host or host:port)", "",

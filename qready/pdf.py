@@ -8,6 +8,7 @@ needs downloading beyond `pip install playwright`.
 from __future__ import annotations
 
 import html
+import os
 import pathlib
 
 INSTALL_HINT = ('PDF export needs Playwright: run  python -m pip install playwright  '
@@ -18,13 +19,20 @@ class PdfUnavailable(RuntimeError):
     pass
 
 
+SYSTEM_CHROMIUM = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"]
+
+
 def _launch(p):
     errors = []
-    for kwargs in ({}, {"channel": "chrome"}, {"channel": "msedge"}):
+    options = [{}, {"channel": "chrome"}, {"channel": "msedge"}]
+    # Linux servers (e.g. Streamlit Community Cloud with `chromium` in packages.txt)
+    options += [{"executable_path": x} for x in SYSTEM_CHROMIUM if os.path.exists(x)]
+    for kwargs in options:
         try:
             return p.chromium.launch(**kwargs)
         except Exception as exc:  # noqa: BLE001 - try the next browser
-            errors.append(f"{kwargs.get('channel', 'playwright-chromium')}: {str(exc).splitlines()[0]}")
+            name = kwargs.get("channel") or kwargs.get("executable_path") or "playwright-chromium"
+            errors.append(f"{name}: {str(exc).splitlines()[0]}")
     raise PdfUnavailable("No Chromium-based browser found. " + INSTALL_HINT + "\n" + "\n".join(errors))
 
 
