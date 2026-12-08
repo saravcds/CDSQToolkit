@@ -15,6 +15,7 @@ import streamlit.components.v1 as components
 from qready import __version__
 from qready.engine import run, write_outputs
 
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "cds-logo.png")
 MAX_ZIP_MB = 200
 MAX_UNZIPPED_MB = 1000
 
@@ -49,6 +50,8 @@ def safe_extract(zip_bytes: bytes, dest: str) -> int:
 
 
 with st.sidebar:
+    if os.path.exists(LOGO):
+        st.image(LOGO, width=200)
     st.markdown("### Assessment settings")
     client = st.text_input("Client name", "")
     shelf_life = st.slider("Years the data must stay confidential", 1, 30, 10,

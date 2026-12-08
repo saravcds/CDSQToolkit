@@ -6,6 +6,7 @@ FROM python:3.13-slim
 WORKDIR /app
 COPY pyproject.toml README.md app.py ./
 COPY qready ./qready
+COPY assets ./assets
 RUN pip install --no-cache-dir ".[ui]"
 WORKDIR /work
 ENTRYPOINT ["qready"]
