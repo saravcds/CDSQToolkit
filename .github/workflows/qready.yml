@@ -1,0 +1,18 @@
+# Example: run qready on every push and keep the report as a build artifact.
+name: Quantum readiness scan
+on: [push, pull_request]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install qready   # or: pip install git+<your qready repo URL>
+      - run: qready scan --client "${{ github.repository }}" --code . --out qready-report --fail-on critical
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qready-report
+          path: qready-report

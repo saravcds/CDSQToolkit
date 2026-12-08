@@ -1,0 +1,7 @@
+security:
+  jwt:
+    algorithm: "ES256"
+  tls:
+    min_tls_version: "1.0"
+  keys:
+    key_size: 1024

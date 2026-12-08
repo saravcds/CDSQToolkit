@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qready"
+version = "0.1.0"
+description = "CDS Quantum Readiness Toolkit - cryptographic inventory, quantum risk scoring and migration roadmap"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["cryptography>=42", "jinja2>=3.1"]
+
+[project.optional-dependencies]
+ui = ["streamlit>=1.30"]
+dev = ["pytest>=8"]
+
+[project.scripts]
+qready = "qready.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["qready*"]
+
+[tool.setuptools.package-data]
+"qready.report" = ["template.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
