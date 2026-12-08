@@ -1,3 +1,4 @@
+import ssl
 import struct
 
 import pytest
@@ -42,6 +43,8 @@ def certs(tmp_path_factory):
     return {"ec": make_cert(d, "ec"), "legacy": make_cert(d, "rsa1024")}
 
 
+@pytest.mark.skipif(ssl.OPENSSL_VERSION_INFO < (3, 5),
+                    reason="a post-quantum test server needs OpenSSL 3.5+ in this Python")
 def test_pq_server_detected(certs):
     with python_server(*certs["ec"]) as t:
         ep, fs = scan_endpoint(t, timeout=4)

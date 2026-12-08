@@ -9,7 +9,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install qready   # or: pip install git+<your qready repo URL>
+      - run: pip install git+https://github.com/saravcds/CDSQToolkit.git
       - run: qready scan --client "${{ github.repository }}" --code . --out qready-report --fail-on critical
       - uses: actions/upload-artifact@v4
         if: always()

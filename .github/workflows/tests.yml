@@ -1,0 +1,23 @@
+name: Tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install ".[dev]"
+      - run: python -m pytest -q
+      - name: Demo scan
+        run: |
+          python samples/make_sample_certs.py samples/demo-bank/certs
+          qready scan --client "Demo Bank (sample data)" --code samples/demo-bank --out demo-report
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-report-py${{ matrix.python-version }}
+          path: demo-report

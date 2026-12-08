@@ -37,6 +37,12 @@ library is needed on the scanning machine.
 ## Install
 
 ```bash
+pip install "qready[ui] @ git+https://github.com/saravcds/CDSQToolkit.git"
+```
+
+Or from a local checkout:
+
+```bash
 pip install .            # command line
 pip install ".[ui]"      # plus the web front end
 ```
@@ -57,7 +63,8 @@ qready scan --client "Demo Bank" \
 
 `--tls-file hosts.txt` takes one host per line. `--include-deps` also scans
 `node_modules`, `vendor` and virtual environments. For CI pipelines,
-`--fail-on high` exits with code 2 when a high or critical finding exists.
+`--fail-on high` exits with code 2 when a high or critical finding exists. See
+`docs/examples/client-ci-scan.yml` for a GitHub Actions example to give clients.
 
 Web front end:
 
@@ -137,4 +144,5 @@ python -m pytest
 ```
 
 The test suite starts local TLS servers (one post-quantum, one classical, one
-legacy) to check the network scanner end to end.
+legacy) to check the network scanner end to end. The post-quantum server test
+needs Python linked to OpenSSL 3.5 or later and is skipped otherwise.
