@@ -64,7 +64,10 @@ def run(client: str = "", code_paths=(), cert_paths=(), targets=(), include_deps
     return result
 
 
-def write_outputs(result: ScanResult, out_dir: str, brand: str = "CDS Group") -> dict[str, str]:
+def write_outputs(result: ScanResult, out_dir: str, brand: str = "CDS Group", pdf: bool = False,
+                  warn=print) -> dict[str, str]:
+    """Write report, CBOM, CSV and JSON. With pdf=True also write a PDF; if PDF export is not
+    possible on this machine, the other files are still written and `warn` gets the reason."""
     os.makedirs(out_dir, exist_ok=True)
     paths = {
         "report": os.path.join(out_dir, "quantum-readiness-report.html"),
@@ -76,4 +79,15 @@ def write_outputs(result: ScanResult, out_dir: str, brand: str = "CDS Group") ->
     export.write_cbom(result, paths["cbom"])
     export.write_csv(result, paths["csv"])
     export.write_json(result, paths["json"])
+    if pdf:
+        from .pdf import PdfUnavailable, html_to_pdf
+        pdf_path = os.path.join(out_dir, "quantum-readiness-report.pdf")
+        footer = f"{brand} | Quantum Readiness Assessment | {result.client or 'Assessed estate'} | {result.scanned_at[:10]}"
+        try:
+            html_to_pdf(paths["report"], pdf_path, footer_text=footer)
+            paths["pdf"] = pdf_path
+        except PdfUnavailable as exc:
+            warn(f"PDF not created: {exc}")
+        except Exception as exc:  # noqa: BLE001
+            warn(f"PDF not created: {type(exc).__name__}: {exc}")
     return paths

@@ -84,7 +84,42 @@ code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font
 .scroll{overflow-x:auto}
 details summary{cursor:pointer;font-weight:600}
 .method p,.method li{font-size:13px}
-@media print{body{background:#fff}.filters,.tip{display:none}.card,.stat,.phase{break-inside:avoid}}
+.pdfbtn{font:inherit;font-size:13px;font-weight:600;color:#fff;background:var(--accent);border:0;border-radius:6px;padding:7px 14px;cursor:pointer;margin-top:8px}
+@media (prefers-color-scheme: dark){.pdfbtn{color:#191919}}
+@page{size:A4 landscape;margin:12mm 10mm 14mm}
+@media print{
+  :root{--surface:#ffffff;--surface-2:#ffffff;--text:#191919;--text-2:#555555;--hair:#e2e2e2;--axis:#bdbdbd;
+        --ring:rgba(11,11,11,.14);--accent:#0b2a4a;--series:#257de0;--good-text:#006c10}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;font-size:12px}
+  .wrap{max-width:none;padding:0}
+  .filters,.tip,.pdfbtn,details summary{display:none}
+  details{display:block}details>*{display:block}
+  details table{display:table}
+  .stat,.phase,.hero,.srow,.hrow,.score{break-inside:avoid}
+  .card{break-inside:auto}
+  .grid.two,.grid.two .card{break-inside:avoid}
+  table{font-size:10.5px}
+  th{font-size:9.5px;padding:5px 6px}
+  td{padding:4px 6px}
+  .pill{font-size:9.5px;padding:1px 6px}
+  code,.mono{font-size:10px}
+  .ev{min-width:230px}
+  .loc{max-width:210px}
+  .phase{padding:10px 12px}
+  .phase ul{font-size:11.5px}
+  .phase li{margin-bottom:5px}
+  .phase li .ex:nth-of-type(n+3){display:none}
+  .phases{grid-template-columns:repeat(4,1fr)}
+  tr{break-inside:avoid}
+  thead{display:table-header-group}
+  h2{break-after:avoid}
+  .card{border-color:#d6d6d6;padding:14px 16px;margin-bottom:12px}
+  .page-break{break-before:page}
+  #ftable tr{display:table-row!important}
+  .ev{max-width:none}
+  .scroll{overflow:visible}
+}
 </style>
 </head>
 <body>
@@ -96,7 +131,8 @@ details summary{cursor:pointer;font-weight:600}
     <h1>{{ client }}</h1>
     <div class="sub">Scope: {{ scope_text }}</div>
   </div>
-  <div class="meta">Scan date: {{ scan_date }}<br>Toolkit: qready {{ version }}<br>Threat year assumed: {{ settings.threat_year }}</div>
+  <div class="meta">Scan date: {{ scan_date }}<br>Toolkit: qready {{ version }}<br>Threat year assumed: {{ settings.threat_year }}<br>
+    <button class="pdfbtn" type="button" onclick="window.print()" title="Choose 'Save as PDF' as the printer">Save as PDF</button></div>
 </header>
 
 <section class="hero">
@@ -161,11 +197,11 @@ details summary{cursor:pointer;font-weight:600}
   </div>
 </div>
 
-<div class="card">
+<div class="card page-break">
   <h2>Priority actions</h2>
   <div class="sub">Highest-risk findings first. Full list further down and in the CSV.</div>
   <div class="scroll"><table>
-    <tr><th>Priority</th><th>Risk</th><th>Finding</th><th>Where</th><th>Why it matters</th><th>Replace with</th></tr>
+    <thead><tr><th>Priority</th><th>Risk</th><th>Finding</th><th>Where</th><th>Why it matters</th><th>Replace with</th></tr></thead>
     {% for f in top_findings %}
     <tr>
       <td>{{ pill(f.priority) }}</td>
@@ -179,7 +215,7 @@ details summary{cursor:pointer;font-weight:600}
   </table></div>
 </div>
 
-<div class="card">
+<div class="card page-break">
   <h2>Migration roadmap</h2>
   <div class="sub">Built from this scan's findings. Counts are findings; examples show where to start.</div>
   <div class="grid phases" style="margin-top:14px">
@@ -197,7 +233,7 @@ details summary{cursor:pointer;font-weight:600}
   <h2>Network endpoints</h2>
   <div class="sub">Live TLS handshakes. Post-quantum support tested per key-exchange group.</div>
   <div class="scroll"><table>
-    <tr><th>Endpoint</th><th>TLS 1.0</th><th>TLS 1.1</th><th>TLS 1.2</th><th>TLS 1.3</th><th>Post-quantum key exchange</th><th>Certificate key</th><th>Signature</th><th>Expires</th></tr>
+    <thead><tr><th>Endpoint</th><th>TLS 1.0</th><th>TLS 1.1</th><th>TLS 1.2</th><th>TLS 1.3</th><th>Post-quantum key exchange</th><th>Certificate key</th><th>Signature</th><th>Expires</th></tr></thead>
     {% for e in endpoints %}
     <tr>
       <td class="mono">{{ e.target }}{% if not e.reachable %}<div class="note">Not reachable: {{ e.error }}</div>{% endif %}</td>
@@ -218,7 +254,7 @@ details summary{cursor:pointer;font-weight:600}
 <div class="card">
   <h2>Certificates and keys</h2>
   <div class="scroll"><table>
-    <tr><th>File / endpoint</th><th>Subject</th><th>Key</th><th>Status</th><th>Expires</th><th>Notes</th></tr>
+    <thead><tr><th>File / endpoint</th><th>Subject</th><th>Key</th><th>Status</th><th>Expires</th><th>Notes</th></tr></thead>
     {% for c in cert_rows %}
     <tr><td class="loc mono">{{ c.location }}</td><td>{{ c.subject }}</td><td>{{ c.key }}</td><td>{{ pill_status(c.status) }}</td><td class="nw">{{ c.expires }}</td><td class="ev">{{ c.notes }}</td></tr>
     {% endfor %}
@@ -226,7 +262,7 @@ details summary{cursor:pointer;font-weight:600}
 </div>
 {% endif %}
 
-<div class="card">
+<div class="card page-break">
   <h2>All findings <span class="note" id="fcount"></span></h2>
   <div class="filters">
     <select id="fstatus"><option value="">All statuses</option>{% for s in status_filter %}<option value="{{ s.key }}">{{ s.label }}</option>{% endfor %}</select>
@@ -235,7 +271,7 @@ details summary{cursor:pointer;font-weight:600}
     <input id="fq" type="search" placeholder="Search file, algorithm or text">
   </div>
   <div class="scroll"><table id="ftable">
-    <tr><th>Priority</th><th>Risk</th><th>Status</th><th>Algorithm</th><th>Source</th><th>Location</th><th>Evidence</th><th>Confidence</th></tr>
+    <thead><tr><th>Priority</th><th>Risk</th><th>Status</th><th>Algorithm</th><th>Source</th><th>Location</th><th>Evidence</th><th>Confidence</th></tr></thead>
     {% for f in findings %}
     <tr data-status="{{ f.status }}" data-source="{{ f.source }}" data-prio="{{ f.priority }}">
       <td>{{ pill(f.priority) }}</td><td class="num">{{ f.risk_score }}</td><td>{{ pill_status(f.status) }}</td>

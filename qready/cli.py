@@ -39,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--workers", type=int, default=8, help="Parallel network probes")
     s.add_argument("--brand", default="CDS Group", help="Brand name on the report")
     s.add_argument("--out", default="qready-report", help="Output folder")
+    s.add_argument("--pdf", action="store_true", help="Also export the report as PDF (needs Playwright)")
     s.add_argument("--fail-on", choices=["critical", "high", "medium"],
                    help="Exit with code 2 if any finding is at or above this priority (for CI)")
 
@@ -54,7 +55,8 @@ def main(argv: list[str] | None = None) -> int:
                      include_deps=a.include_deps, shelf_life=a.shelf_life, migration_years=a.migration_years,
                      threat_year=a.threat_year, timeout=a.timeout, workers=a.workers,
                      progress=lambda m: print(f"  - {m}", file=sys.stderr))
-        paths = write_outputs(result, a.out, brand=a.brand)
+        paths = write_outputs(result, a.out, brand=a.brand, pdf=a.pdf,
+                              warn=lambda m: print(f"  ! {m}", file=sys.stderr))
         st = result.stats
         print(f"\nReadiness score: {st['readiness']}/100 ({st['readiness_band']})")
         print(f"Findings: {st['total']}  |  " + "  ".join(f"{k}: {v}" for k, v in st["by_priority"].items()))

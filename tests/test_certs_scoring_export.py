@@ -110,3 +110,27 @@ def test_report_escapes_evidence(tmp_path):
     html = open(paths["report"], encoding="utf-8").read()
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;" in html
+
+
+def test_pdf_export(tmp_path):
+    pytest.importorskip("playwright")
+    r = run(client="PDF test", code_paths=[os.path.join(ROOT, "samples", "demo-bank")], progress=lambda m: None)
+    warnings = []
+    paths = write_outputs(r, str(tmp_path), pdf=True, warn=warnings.append)
+    if "pdf" not in paths:
+        pytest.skip("no Chromium-based browser available: " + "; ".join(warnings))
+    with open(paths["pdf"], "rb") as fh:
+        assert fh.read(5) == b"%PDF-"
+
+
+def test_pdf_failure_does_not_break_other_outputs(tmp_path, monkeypatch):
+    import qready.pdf as qpdf
+
+    def boom(*a, **k):
+        raise qpdf.PdfUnavailable("no browser")
+    monkeypatch.setattr(qpdf, "html_to_pdf", boom)
+    r = run(code_paths=[os.path.join(ROOT, "samples", "demo-bank")], progress=lambda m: None)
+    warnings = []
+    paths = write_outputs(r, str(tmp_path), pdf=True, warn=warnings.append)
+    assert "pdf" not in paths and os.path.exists(paths["report"])
+    assert warnings and "no browser" in warnings[0]

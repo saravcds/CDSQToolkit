@@ -60,6 +60,7 @@ with st.sidebar:
     threat_year = st.slider("Planning year for a quantum threat", 2028, 2040, 2030,
                             help="A planning assumption. 2030 matches the NIST and US federal timelines.")
     include_deps = st.checkbox("Also scan dependency folders (node_modules, vendor, venv)", False)
+    make_pdf = st.checkbox("Create a PDF of the report", True)
     st.caption(f"qready {__version__}")
 
 st.markdown("## Quantum Readiness Assessment")
@@ -108,7 +109,10 @@ if go:
                          shelf_life=shelf_life, migration_years=migration_years, threat_year=threat_year,
                          progress=lambda m: status.write(m))
             out = os.path.join(work, "out")
-            paths = write_outputs(result, out)
+            warnings = []
+            if make_pdf:
+                status.write("Creating PDF")
+            paths = write_outputs(result, out, pdf=make_pdf, warn=warnings.append)
             status.update(label="Done", state="complete")
 
         s = result.stats
@@ -120,11 +124,15 @@ if go:
         m[3].metric("Quantum-vulnerable", s["by_status"]["quantum-vulnerable"])
         m[4].metric("Critical + high", s["by_priority"]["Critical"] + s["by_priority"]["High"])
 
-        d = st.columns(4)
-        labels = {"report": ("Report (HTML)", "text/html"), "cbom": ("CBOM (CycloneDX JSON)", "application/json"),
+        for w in warnings:
+            st.warning(w)
+        d = st.columns(len(paths))
+        labels = {"pdf": ("Report (PDF)", "application/pdf"),
+                  "report": ("Report (HTML)", "text/html"), "cbom": ("CBOM (CycloneDX JSON)", "application/json"),
                   "csv": ("Findings (CSV)", "text/csv"), "json": ("Raw results (JSON)", "application/json")}
         slug = (client or "assessment").lower().replace(" ", "-")
-        for i, (k, p) in enumerate(paths.items()):
+        order = ["pdf", "report", "cbom", "csv", "json"]
+        for i, (k, p) in enumerate(sorted(paths.items(), key=lambda kv: order.index(kv[0]))):
             with open(p, "rb") as fh:
                 d[i].download_button(labels[k][0], fh.read(), file_name=f"{slug}-{os.path.basename(p)}",
                                      mime=labels[k][1])

@@ -12,6 +12,7 @@ It produces four files per assessment:
 | `cbom.cdx.json` | Cryptography Bill of Materials in CycloneDX 1.6 format. The industry-standard inventory clients can load into their own tools. |
 | `findings.csv` | Every finding with priority, risk score, location, evidence and the recommended replacement. |
 | `scan-results.json` | Raw results for dashboards or tracking over time. |
+| `quantum-readiness-report.pdf` | Optional (`--pdf`, or the checkbox in the web app). Landscape A4 with page numbers and a footer naming the client and scan date. |
 
 ## What it scans
 
@@ -61,7 +62,7 @@ qready scan --client "Demo Bank" \
   --out ./demo-bank-report
 ```
 
-`--tls-file hosts.txt` takes one host per line. `--include-deps` also scans
+`--pdf` also writes a PDF of the report. `--tls-file hosts.txt` takes one host per line. `--include-deps` also scans
 `node_modules`, `vendor` and virtual environments. For CI pipelines,
 `--fail-on high` exits with code 2 when a high or critical finding exists. See
 `docs/examples/client-ci-scan.yml` for a GitHub Actions example to give clients.
@@ -81,6 +82,22 @@ Try it on the bundled sample estate:
 python samples/make_sample_certs.py samples/demo-bank/certs
 qready scan --client "Demo Bank (sample data)" --code samples/demo-bank --out out/demo
 ```
+
+## PDF export
+
+PDF export drives a headless browser through Playwright. It uses Playwright's
+own Chromium if installed, otherwise Google Chrome, otherwise Microsoft Edge
+(built into Windows 10/11), so on most machines nothing else is needed after:
+
+```bash
+python -m pip install playwright      # included in the [ui] install
+```
+
+If no browser is found, run `python -m playwright install chromium`. When PDF
+export is not possible, the HTML, CBOM, CSV and JSON files are still written.
+
+The HTML report also has a **Save as PDF** button that opens the browser's print
+dialog; choose "Save as PDF" as the printer. The print layout is the same.
 
 ## How risk is scored
 
